@@ -61,6 +61,13 @@ export class ToniaError extends Error {
   /** Parsed `Retry-After` delay-seconds when Pass sent an integer. */
   readonly retryAfterSeconds?: number;
   readonly requestId?: string;
+  /**
+   * Who refused: `pass` (Pass itself) or `upstream` (the lab). Undefined
+   * when the body carried no `error.source`.
+   */
+  readonly source?: string;
+  /** The lab's HTTP status when `source` is `upstream`. */
+  readonly upstreamStatus?: number;
 
   constructor(
     message: string,
@@ -71,6 +78,8 @@ export class ToniaError extends Error {
       status?: number;
       body?: unknown;
       headers?: Headers;
+      source?: string;
+      upstreamStatus?: number;
     },
   ) {
     super(message);
@@ -83,6 +92,8 @@ export class ToniaError extends Error {
     this.headers = opts.headers;
     this.retryAfterSeconds = parseRetryAfterSeconds(opts.headers);
     this.requestId = parseRequestId(opts.headers);
+    this.source = opts.source;
+    this.upstreamStatus = opts.upstreamStatus;
   }
 }
 
@@ -237,6 +248,10 @@ export function errorFromStructured(
     status: opts.status,
     body: opts.body,
     headers: opts.headers,
+    source: typeof err.source === "string" ? err.source : undefined,
+    upstreamStatus: Number.isInteger(err.upstream_status)
+      ? (err.upstream_status as number)
+      : undefined,
   };
   switch (err.type) {
     case "authentication_error":

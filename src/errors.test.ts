@@ -16,6 +16,7 @@ import {
   RateLimitError,
   ApiError,
   TenantUpstreamBlockedError,
+  ToniaError,
 } from "./errors.js";
 
 test("HTTP 200 entitlement carrier preserves code and retryability", () => {
@@ -200,6 +201,67 @@ test("admission 429 lifts reason, scope, and Retry-After seconds", () => {
       error.scope === "key" &&
       error.retryable === true &&
       error.retryAfterSeconds === 47,
+  );
+});
+
+test("a Pass refusal says pass", () => {
+  assert.throws(
+    () =>
+      raiseFromResponseBody(
+        {
+          error: {
+            type: "rate_limit_error",
+            code: "admission_rate_limited",
+            reason: "rpm_per_key",
+            scope: "key",
+            retryable: true,
+            source: "pass",
+          },
+        },
+        { status: 429, headers: new Headers({ "Retry-After": "2" }) },
+      ),
+    (error) =>
+      error instanceof RateLimitError &&
+      error.source === "pass" &&
+      error.upstreamStatus === undefined,
+  );
+});
+
+test("a lab refusal says upstream with the lab status", () => {
+  assert.throws(
+    () =>
+      raiseFromResponseBody(
+        {
+          error: {
+            message: "Rate limit reached",
+            type: "requests",
+            code: "rate_limit_exceeded",
+            source: "upstream",
+            upstream_status: 429,
+          },
+        },
+        { status: 429, headers: new Headers({ "Retry-After": "7" }) },
+      ),
+    (error) =>
+      error instanceof ToniaError &&
+      error.source === "upstream" &&
+      error.upstreamStatus === 429 &&
+      error.status === 429 &&
+      error.retryAfterSeconds === 7,
+  );
+});
+
+test("a body without source leaves it unset", () => {
+  assert.throws(
+    () =>
+      raiseFromResponseBody(
+        { error: { type: "entitlement_error", code: "member_budget_exhausted" } },
+        { status: 402 },
+      ),
+    (error) =>
+      error instanceof EntitlementError &&
+      error.source === undefined &&
+      error.upstreamStatus === undefined,
   );
 });
 
