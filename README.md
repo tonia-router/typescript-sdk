@@ -15,7 +15,7 @@ redistribute this software.
 ```bash
 npm add @tonia-router/sdk
 # until npm is live:
-# npm add https://github.com/tonia-router/typescript-sdk/releases/download/v0.4.5/tonia-router-sdk-0.4.5.tgz
+# npm add https://github.com/tonia-router/typescript-sdk/releases/download/v0.4.6/tonia-router-sdk-0.4.6.tgz
 # from a local checkout (build first): npm add ../typescript-sdk
 ```
 
@@ -225,6 +225,10 @@ application before encoding it. Gemini Interactions **edit** parts use
 
 The SDK does not auto-retry. Use `error.retryable` and
 `error.retryAfterSeconds` (from `Retry-After`).
+
+`error.source` says who refused: `pass` for Pass itself, `upstream` for the
+lab, with the lab's HTTP status in `error.upstreamStatus`. It is
+`undefined` when the response did not say.
 
 Admission 429 is `RateLimitError` (`type: rate_limit_error`,
 `code: admission_rate_limited`). Pass refuses the call immediately — it
